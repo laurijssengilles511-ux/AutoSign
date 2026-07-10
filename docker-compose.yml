@@ -1,0 +1,38 @@
+# 校外部署（推荐）：docker-easyconnect 用「上网账号」接入浙大校园网并提供 SOCKS5，
+# 网页服务通过 ZJU_PROXY 走该隧道访问 zjuam / courses。
+#
+# 用法：
+#   1. 复制 .env.example 为 .env，填入 VPN_USER / VPN_PASS（上网账号密码）
+#   2. docker compose up -d --build
+#   3. 浏览器打开 http://<服务器IP>:3000
+#
+# 说明：easyconnect 用的是深信服官方 Linux 客户端，协议兼容性最好；
+#       app 与 easyconnect 共享网络栈，故用 127.0.0.1:1080 即可访问隧道。
+services:
+  easyconnect:
+    image: hagb/docker-easyconnect:cli
+    devices:
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    environment:
+      # EasyConnect 版本，如登录/建隧道异常可切换 7.6.7 / 7.6.3
+      - EC_VER=${EC_VER:-7.6.7}
+      - CLI_OPTS=-d ${VPN_SERVER:-rvpn.zju.edu.cn} -u ${VPN_USER} -p ${VPN_PASS}
+    ports:
+      - "127.0.0.1:1080:1080"   # SOCKS5（仅本机）
+      - "127.0.0.1:8888:8888"   # HTTP 代理（仅本机）
+      - "0.0.0.0:3000:3000"     # 网页服务端口（由本容器网络栈发布）
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      - easyconnect
+    # 共享 easyconnect 的网络命名空间：可直接用 127.0.0.1:1080，且 3000 由上面发布
+    network_mode: "service:easyconnect"
+    environment:
+      - ZJU_PROXY=socks5://127.0.0.1:1080
+      - PORT=3000
+      - HOST=0.0.0.0
+    restart: unless-stopped

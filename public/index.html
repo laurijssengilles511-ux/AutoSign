@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>青签 · 浙大自动签到</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="hero">
+        <div class="seal">签</div>
+        <div class="hero-text">
+          <h1>青&nbsp;签</h1>
+          <p class="subtitle">案上无劳久待 &nbsp;·&nbsp; 雷达数字点名，一键代为静候</p>
+        </div>
+      </header>
+
+      <!-- 登录 / 配置卡片 -->
+      <section class="card" id="loginCard">
+        <h2><span class="idx">壹</span>启动签到</h2>
+        <form id="startForm" autocomplete="off">
+          <fieldset class="group">
+            <legend>教务账号 · 用于登录学在浙大</legend>
+            <label>
+              <span>学号</span>
+              <input id="username" type="text" inputmode="numeric" placeholder="如 3230100000" required />
+            </label>
+            <label>
+              <span>统一身份认证 / 教务网密码</span>
+              <input id="password" type="password" placeholder="学在浙大登录密码" required />
+            </label>
+          </fieldset>
+
+          <fieldset class="group" id="netGroup">
+            <legend>上网账号 · 经 WebVPN 接入校园网</legend>
+            <p class="grouphint">
+              上网账号（网络中心账号）通常与教务网密码<strong>不同</strong>。
+              本项目用<strong>你自己的上网账号</strong>为你单独建立校园网通道，签到期间请保持该账号可用。
+            </p>
+            <label>
+              <span>上网账号</span>
+              <input id="netUser" type="text" placeholder="校园网 / 网络中心账号（常为学号）" autocomplete="off" required />
+            </label>
+            <label>
+              <span>上网密码</span>
+              <input id="netPass" type="password" placeholder="校园网上网密码" autocomplete="off" required />
+            </label>
+          </fieldset>
+
+          <label>
+            <span>默认签到地点 · 雷达点名优先尝试</span>
+            <select id="raderAt"></select>
+          </label>
+          <button type="submit" id="startBtn" class="primary">开始自动签到</button>
+        </form>
+        <p class="hint" id="loginHint"></p>
+
+        <details class="notice">
+          <summary>签到原理 · 雷达与数字点名</summary>
+          <div class="scroll">
+            <h4>雷达点名 · 三点定位</h4>
+            <p>雷达点名要求提交坐标，服务器判断你是否落在签到点半径（<strong>500 米</strong>）之内。策略分三层递进：</p>
+            <ol>
+              <li><b>优先点位</b>：先用你所选的默认地点坐标提交，命中即成。</li>
+              <li><b>遍历基准</b>：未中则依次尝试内置的各校区基准点位。</li>
+              <li><b>三点定位</b>：仍未中时，收集各次失败返回的「距签到点距离」，以球面 Haversine 距离建模，用高精度（百位小数）高斯–牛顿最小二乘反解出签到点真实坐标，再据此提交。</li>
+            </ol>
+            <h4>数字点名 · 并发穷举</h4>
+            <p>数字点名是一个 <strong>4 位数字</strong>验证码（0000–9999）。程序以每批 200 路并发提交，遍历全部一万种可能，命中正确码即停——经测得该接口无限速、无冷却。</p>
+            <p class="scroll-note">仅供学习交流，请遵守学校规定，风险自负。</p>
+          </div>
+        </details>
+
+        <details class="notice">
+          <summary>隐私与安全</summary>
+          <ul>
+            <li>账号密码<strong>仅存于服务器内存</strong>，用于登录浙大接口，不写盘、不入库。</li>
+            <li>停止签到或会话闲置六时后，凭证自动清除。</li>
+            <li>各用户会话以独立 cookie 隔离，互不串号。</li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- 运行面板 -->
+      <section class="card hidden" id="runCard">
+        <div class="run-head">
+          <div>
+            <h2><span class="idx">贰</span>运行中</h2>
+            <p class="hint" id="runMeta"></p>
+          </div>
+          <div class="status">
+            <span class="dot" id="statusDot"></span>
+            <span id="statusText">已连接</span>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b id="statReq">0</b><span>轮询次数</span></div>
+          <div class="stat"><b id="statRadar">0</b><span>雷达签到</span></div>
+          <div class="stat"><b id="statNumber">0</b><span>数字签到</span></div>
+          <div class="stat"><b id="statErr">0</b><span>异常</span></div>
+        </div>
+
+        <div class="console" id="console"></div>
+
+        <button id="stopBtn" class="danger">停止并退出登录</button>
+      </section>
+
+      <footer class="foot">
+        <span>青签 &nbsp;·&nbsp; 基于 login-zju &nbsp;·&nbsp; 仅供学习交流</span>
+      </footer>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
